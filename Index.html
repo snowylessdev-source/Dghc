@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebXR Link Test</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1015;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      background: rgba(15, 20, 28, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    #vr-btn {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      padding: 14px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 999px;
+      background: #2f81f7;
+      color: #fff;
+      cursor: pointer;
+    }
+    #vr-btn:disabled {
+      background: #3b434d;
+      color: #9da7b3;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div><strong>GitHub Pages WebXR Test</strong></div>
+    <div id="status">Checking WebXR support...</div>
+  </div>
+  <button id="vr-btn" disabled>ENTER VR</button>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const statusEl = document.getElementById('status');
+    const vrBtn = document.getElementById('vr-btn');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1015);
+
+    const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.6, 3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.xr.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const grid = new THREE.GridHelper(20, 20, 0x3b82f6, 0x243042);
+    scene.add(grid);
+
+    const cube = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 0.8, 0.8),
+      new THREE.MeshNormalMaterial()
+    );
+    cube.position.set(0, 1.5, -1.5);
+    scene.add(cube);
+
+    let currentSession = null;
+
+    async function initXR() {
+      if (!navigator.xr || !navigator.xr.isSessionSupported) {
+        statusEl.textContent = 'WebXR not available (desktop preview mode).';
+        return;
+      }
+      try {
+        const supported = await navigator.xr.isSessionSupported('immersive-vr');
+        if (!supported) {
+          statusEl.textContent = 'Immersive VR not supported on this device.';
+          return;
+        }
+        statusEl.textContent = 'WebXR ready. Tap ENTER VR.';
+        vrBtn.disabled = false;
+        vrBtn.onclick = async () => {
+          if (!currentSession) {
+            const session = await navigator.xr.requestSession('immersive-vr', {
+              optionalFeatures: ['local-floor', 'bounded-floor']
+            });
+            currentSession = session;
+            renderer.xr.setSession(session);
+            vrBtn.textContent = 'EXIT VR';
+            session.addEventListener('end', () => {
+              currentSession = null;
+              vrBtn.textContent = 'ENTER VR';
+            });
+          } else {
+            await currentSession.end();
+          }
+        };
+      } catch (err) {
+        statusEl.textContent = 'XR check error: ' + err.message;
+      }
+    }
+
+    initXR();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    renderer.setAnimationLoop(() => {
+      cube.rotation.x += 0.01;
+      cube.rotation.y += 0.015;
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>
