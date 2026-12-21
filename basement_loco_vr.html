@@ -1,0 +1,1018 @@
+<!-- ... existing code ... -->
+      pointer-events: none;
+      display: none;
+      z-index: 15;
+    }
+
+    /* Animal Company VR-inspired industrial lab framing */
+    .ac-panel {
+      background: linear-gradient(180deg, rgba(24, 28, 34, 0.96) 0%, rgba(13, 16, 20, 0.98) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .ac-hazard {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(245, 158, 11, 0.22),
+        rgba(245, 158, 11, 0.22) 8px,
+        rgba(17, 20, 24, 0.85) 8px,
+        rgba(17, 20, 24, 0.85) 16px
+      );
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Crash-safe Error Banner -->
+  <div id="errorBanner" class="fixed bottom-4 left-4 right-4 z-50 hidden bg-red-950/95 border border-red-500/60 text-red-100 rounded-xl px-4 py-3 text-xs font-mono shadow-2xl">
+    <div class="font-bold text-red-300 mb-1">RUNTIME GUARD TRIGGERED</div>
+    <div id="errorBannerText" class="break-words"></div>
+  </div>
+
+  <!-- Desktop Crosshair -->
+  <div id="crosshair" class="crosshair"></div>
+
+  <!-- Minimal HUD when playing on Desktop -->
+  <div id="hud" class="fixed top-4 left-4 right-4 z-10 hidden flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+    <div class="bg-black/75 border border-amber-500/20 rounded-xl px-4 py-2 text-xs text-zinc-300 shadow-lg backdrop-blur-sm">
+      <div class="font-semibold text-white mb-0.5 flex items-center gap-2 flex-wrap">
+        <span>Basement Loco VR</span>
+        <span id="zoneBadge" class="px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Lobby</span>
+        <span id="safeZoneBadge" class="px-1.5 py-0.5 text-[10px] rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40">SAFEZONE: PROTECTED</span>
+      </div>
+      <div>WASD Move • Shift Sprint • Space Jump • Mouse Look • V View • C Bandana • R SafeZone • H HUD • M Mute</div>
+    </div>
+
+    <div class="bg-black/75 border border-amber-500/20 rounded-xl px-3.5 py-2 text-xs text-zinc-300 shadow-lg backdrop-blur-sm flex items-center gap-2.5">
+      <span id="colorSwatch" class="inline-block w-3.5 h-3.5 rounded-full border border-white/40 bg-red-600"></span>
+      <span id="colorName" class="font-medium text-white">Crimson</span>
+      <span class="text-zinc-500">|</span>
+      <span id="wardenDist" class="text-cyan-300">Warden: --m</span>
+    </div>
+  </div>
+
+  <!-- Animal Company VR-inspired Startup Overlay -->
+  <div id="overlay" class="fixed inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+    <div class="ac-panel max-w-lg w-full rounded-2xl overflow-hidden text-center">
+      <!-- Top hazard strip -->
+      <div class="ac-hazard h-2.5 w-full border-b border-amber-500/30"></div>
+
+      <div class="p-6 sm:p-7">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-400/30 text-amber-300 text-[11px] font-mono uppercase tracking-wider">
+            <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="badgeText">LAB LINK READY</span>
+          </div>
+          <span class="text-[11px] font-mono text-zinc-400">by lunar</span>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight uppercase">
+          Basement Loco <span class="text-amber-400">VR</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 mb-4">
+          Animal Company-inspired lab entry • SafeZone Lobby • 2-Floor Facility &amp; Snow Courtyard
+        </p>
+
+        <!-- Animated status log -->
+        <div class="bg-black/65 border border-zinc-800 rounded-xl p-3 mb-5 text-left font-mono text-[11px] space-y-1">
+          <div id="bootLine1" class="text-emerald-400">&gt; BOOTING LAB LINK... OK</div>
+          <div id="bootLine2" class="text-amber-300">&gt; CALIBRATING RIG (headDeltaY FILTER + 6.5m/s CLAMP)... READY</div>
+          <div id="bootLine3" class="text-cyan-300">&gt; SAFEZONE LOCKED // WARDEN PERIMETER ACTIVE</div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 justify-center mb-4">
+          <button id="enterLobbyButton" class="flex-1 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-zinc-950 font-bold text-sm uppercase tracking-wide transition cursor-pointer shadow-lg shadow-amber-500/20">
+            Enter Lobby
+          </button>
+          <button id="vrButton" class="flex-1 px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-cyan-400/40 text-cyan-200 font-semibold text-sm uppercase tracking-wide transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+            VR / WebXR
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+          <button id="toggleViewBtn" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs border border-zinc-700 transition cursor-pointer">
+            View: First-Person (V)
+          </button>
+          <button id="cycleColorBtn" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs border border-zinc-700 transition cursor-pointer">
+            Bandana: Crimson (C)
+          </button>
+          <button id="muteBtn" class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs border border-zinc-700 transition cursor-pointer">
+            Audio: On (M)
+          </button>
+        </div>
+
+        <p id="statusText" class="text-[11px] font-mono text-zinc-400">
+          Press ENTER LOBBY to unlock audio and spawn inside the SafeZone.
+        </p>
+      </div>
+    </div>
+  </div>
+<!-- ... existing code ... -->
+      // Global crash guard
+      function showErrorBanner(err) {
+        try {
+          const banner = document.getElementById('errorBanner');
+          const text = document.getElementById('errorBannerText');
+          if (banner && text) {
+            text.textContent = (err && (err.stack || err.message)) || String(err);
+            banner.classList.remove('hidden');
+          }
+        } catch (_) {}
+      }
+      window.addEventListener('error', (e) => showErrorBanner(e.error || e.message));
+      window.addEventListener('unhandledrejection', (e) => showErrorBanner(e.reason));
+
+      // -------------------------------------------------------------------------
+      // 1. CONSTANTS & SHARED STATE
+      // -------------------------------------------------------------------------
+      const BANDANA_COLORS = [
+        { name: 'Crimson', hex: 0xd9383a, css: '#dc2626' },
+        { name: 'Cobalt', hex: 0x2f74d0, css: '#2563eb' },
+        { name: 'Amber', hex: 0xd98a3c, css: '#d97706' },
+        { name: 'Violet', hex: 0x7c3aed, css: '#7c3aed' },
+        { name: 'Emerald', hex: 0x16a34a, css: '#16a34a' },
+        { name: 'Rose', hex: 0xdb2777, css: '#db2777' }
+      ];
+      let currentBandanaIndex = 0;
+
+      // Lobby bounds (attached to South side of Basement Floor 1 at Z: +30 -> +50)
+      const LOBBY_HALF_X = 14.0;
+      const LOBBY_Z_MIN = 30.0;
+      const LOBBY_Z_MAX = 50.0;
+      const LOBBY_CENTER_Z = (LOBBY_Z_MIN + LOBBY_Z_MAX) / 2; // +40
+      const LOBBY_CEIL_Y = 5.4;
+
+      // SafeZone center & radius inside Lobby
+      const SAFEZONE_POS = new THREE.Vector3(0, 0, 42.5);
+      const SAFEZONE_RADIUS = 4.3;
+
+      // Expanded facility dimensions (60 x 60 units per floor)
+      const MAP_HALF = 30.0;
+      const MAP_SIZE = MAP_HALF * 2;
+      const FLOOR1_Y = 0;
+      const FLOOR1_CEIL_Y = 3.2;
+      const FLOOR2_SLAB_THICKNESS = 0.3;
+      const FLOOR2_Y = FLOOR1_CEIL_Y + FLOOR2_SLAB_THICKNESS; // 3.5m
+      const FLOOR2_CEIL_Y = FLOOR2_Y + 3.2; // 6.7m
+
+      // Outside Snowy Courtyard bounds (40 x 40 attached to North wall exit at Z = -30)
+      const COURT_HALF_X = 20.0;
+      const COURT_Z_MIN = -70.0;
+      const COURT_Z_MAX = -30.0;
+
+      const SPAWN_POS = new THREE.Vector3(SAFEZONE_POS.x, FLOOR1_Y, SAFEZONE_POS.z);
+      const PLAYER_RADIUS = 0.36;
+      const GRAVITY = -14.5;
+      const MAX_UPWARD_LAUNCH = 6.5;
+      const HEAD_JUMP_THRESHOLD = 0.08;
+      const GRACE_DURATION_MS = 250;
+
+      // Three.js core
+      let scene, camera, renderer;
+      let playerRig, playerHeadGroup, playerAvatar;
+      let desktopHandL = null, desktopHandR = null;
+      let lobbyBusts = [];
+      let switcherPadMesh = null;
+      let safeZoneRing = null;
+      let snowParticles = null;
+      let snowPositions = null;
+      const SNOW_COUNT = 550;
+
+      const colliders = [];
+      const flickeringLights = [];
+
+      // WebXR controllers & fixed locomotion state
+      let controllerL = null, controllerR = null;
+      let xrSessionActive = false;
+      let xrGraceUntil = 0;
+      let prevHeadY = null;
+      let hasPrevHeadY = false;
+
+      const handLState = { prevLocalPos: new THREE.Vector3(), hasPrev: false, lastSlap: 0 };
+      const handRState = { prevLocalPos: new THREE.Vector3(), hasPrev: false, lastSlap: 0 };
+
+      const playerVelocity = new THREE.Vector3();
+
+      // Desktop & HUD state
+      let isPlaying = false;
+      let isPointerLocked = false;
+      let isThirdPerson = false;
+      let hudVisible = true;
+      let yaw = 0;
+      let pitch = 0;
+      let isGrounded = true;
+      let animTime = 0;
+      const keys = {
+        KeyW: false, KeyA: false, KeyS: false, KeyD: false,
+        Space: false, ShiftLeft: false, ShiftRight: false
+      };
+
+      // Audio state
+      let audioCtx = null;
+      let audioInitialized = false;
+      let masterGain = null;
+      let wardenRumbleGain = null;
+      let wardenRumbleOsc = null;
+      let isMuted = false;
+      let lastStepTime = 0;
+
+      // The Hollow Warden (roaming entity, blocked from SafeZone)
+      const warden = {
+        group: null,
+        headGroup: null,
+        armL: null,
+        armR: null,
+        tatteredStrips: [],
+        position: new THREE.Vector3(-18, FLOOR1_Y, -18),
+        waypointIndex: 0,
+        pauseTimer: 0
+      };
+
+      const PATROL_WAYPOINTS = [
+        new THREE.Vector3(0, FLOOR1_Y, 10),
+        new THREE.Vector3(-16, FLOOR1_Y, 16),
+        new THREE.Vector3(-22, FLOOR1_Y, 0),
+        new THREE.Vector3(-22, FLOOR1_Y, -20),
+        new THREE.Vector3(0, FLOOR1_Y, -24),
+        new THREE.Vector3(0, FLOOR1_Y, -34),
+        new THREE.Vector3(-12, FLOOR1_Y, -48),
+        new THREE.Vector3(0, FLOOR1_Y, -58),
+        new THREE.Vector3(12, FLOOR1_Y, -48),
+        new THREE.Vector3(0, FLOOR1_Y, -34),
+        new THREE.Vector3(20, FLOOR1_Y, -20),
+        new THREE.Vector3(22, FLOOR1_Y, 0),
+        new THREE.Vector3(18, FLOOR1_Y, 18),
+        new THREE.Vector3(-1.6, FLOOR1_Y, -1.6),
+        new THREE.Vector3(-1.6, FLOOR2_Y, -8.8),
+        new THREE.Vector3(16, FLOOR2_Y, -18),
+        new THREE.Vector3(22, FLOOR2_Y, 0),
+        new THREE.Vector3(16, FLOOR2_Y, 20),
+        new THREE.Vector3(-16, FLOOR2_Y, 20),
+        new THREE.Vector3(-22, FLOOR2_Y, -4),
+        new THREE.Vector3(18, FLOOR2_Y, -10.5),
+        new THREE.Vector3(18, FLOOR1_Y, -3.5)
+      ];
+
+      // DOM refs
+      const overlay = document.getElementById('overlay');
+      const hud = document.getElementById('hud');
+      const crosshair = document.getElementById('crosshair');
+      const enterLobbyButton = document.getElementById('enterLobbyButton');
+      const vrButton = document.getElementById('vrButton');
+      const statusText = document.getElementById('statusText');
+      const statusDot = document.getElementById('statusDot');
+      const badgeText = document.getElementById('badgeText');
+      const toggleViewBtn = document.getElementById('toggleViewBtn');
+      const cycleColorBtn = document.getElementById('cycleColorBtn');
+      const muteBtn = document.getElementById('muteBtn');
+      const colorSwatch = document.getElementById('colorSwatch');
+      const colorName = document.getElementById('colorName');
+      const zoneBadge = document.getElementById('zoneBadge');
+      const safeZoneBadge = document.getElementById('safeZoneBadge');
+      const wardenDistEl = document.getElementById('wardenDist');
+
+      // Reusable temp vectors
+      const tempClosest = new THREE.Vector3();
+      const tempPushDir = new THREE.Vector3();
+      const tempHandVel = new THREE.Vector3();
+      const tempWorldPos = new THREE.Vector3();
+      const tempOppositeVel = new THREE.Vector3();
+      const tempForward = new THREE.Vector3();
+      const tempRight = new THREE.Vector3();
+      const tempMove = new THREE.Vector3();
+
+      function isPlayerInSafeZone() {
+        const dx = playerRig.position.x - SAFEZONE_POS.x;
+        const dz = playerRig.position.z - SAFEZONE_POS.z;
+        return playerRig.position.y < FLOOR2_Y - 0.6 && (dx * dx + dz * dz) <= SAFEZONE_RADIUS * SAFEZONE_RADIUS;
+      }
+
+      // -------------------------------------------------------------------------
+      // 2. AUDIO SYSTEM
+      // -------------------------------------------------------------------------
+      function initAudio() {
+        if (audioInitialized) {
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          audioCtx = new AudioCtx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = isMuted ? 0 : 1;
+          masterGain.connect(audioCtx.destination);
+
+          const humOsc = audioCtx.createOscillator();
+          const humGain = audioCtx.createGain();
+          const humFilter = audioCtx.createBiquadFilter();
+          humOsc.type = 'sawtooth';
+          humOsc.frequency.value = 54;
+          humFilter.type = 'lowpass';
+          humFilter.frequency.value = 120;
+          humGain.gain.value = 0.02;
+          humOsc.connect(humFilter);
+          humFilter.connect(humGain);
+          humGain.connect(masterGain);
+          humOsc.start();
+
+          wardenRumbleOsc = audioCtx.createOscillator();
+          const rumbleFilter = audioCtx.createBiquadFilter();
+          wardenRumbleGain = audioCtx.createGain();
+          wardenRumbleOsc.type = 'triangle';
+          wardenRumbleOsc.frequency.value = 38;
+          rumbleFilter.type = 'lowpass';
+          rumbleFilter.frequency.value = 105;
+          wardenRumbleGain.gain.value = 0;
+          wardenRumbleOsc.connect(rumbleFilter);
+          rumbleFilter.connect(wardenRumbleGain);
+          wardenRumbleGain.connect(masterGain);
+          wardenRumbleOsc.start();
+
+          audioInitialized = true;
+        } catch (err) {
+          console.warn('Audio init failed:', err);
+        }
+      }
+
+      function toggleMute() {
+        isMuted = !isMuted;
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(isMuted ? 0 : 1, audioCtx.currentTime, 0.04);
+        }
+        if (muteBtn) muteBtn.textContent = 'Audio: ' + (isMuted ? 'Off' : 'On') + ' (M)';
+      }
+
+      function playConcreteSlap(intensity) {
+        if (!audioCtx || audioCtx.state !== 'running' || !masterGain || isMuted) return;
+        try {
+          const now = audioCtx.currentTime;
+          const len = Math.floor(audioCtx.sampleRate * 0.07);
+          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+          }
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 380 + intensity * 360;
+          filter.Q.value = 1.4;
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(Math.min(0.22, 0.06 + intensity * 0.14), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(masterGain);
+          src.start(now);
+        } catch (_) {}
+      }
+<!-- ... existing code ... -->
+      function createSignTexture(title, subtitle, accentColor) {
+        return makeCanvasTexture(512, 128, (ctx, w, h) => {
+          ctx.fillStyle = '#11161d';
+          ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = accentColor || '#38f2ff';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(6, 6, w - 12, h - 12);
+          ctx.fillStyle = accentColor || '#e2f8ff';
+          ctx.font = 'bold 34px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(title, w / 2, 58);
+          ctx.fillStyle = '#9fb3c8';
+          ctx.font = '22px monospace';
+          ctx.fillText(subtitle, w / 2, 96);
+        }, 1, 1);
+      }
+
+      // -------------------------------------------------------------------------
+      // 4. GRABVR-STYLE PLAYER AVATAR & LOBBY BUSTS
+      // -------------------------------------------------------------------------
+      function createGrabAvatar(bandanaHex, includeHands) {
+        const group = new THREE.Group();
+        const headMat = new THREE.MeshLambertMaterial({ color: 0xbcbab5, flatShading: true });
+        const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), headMat);
+        group.add(headMesh);
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        [-0.078, 0.078].forEach((ex) => {
+          const eyeGroup = new THREE.Group();
+          eyeGroup.position.set(ex, 0.035, -0.205);
+
+          const vert = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.078, 0.025), eyeMat);
+          vert.position.set(0, -0.015, 0);
+          eyeGroup.add(vert);
+
+          const brow = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.022, 0.028), eyeMat);
+          brow.position.set(0, 0.028, -0.004);
+          brow.rotation.z = ex < 0 ? -0.18 : 0.18;
+          eyeGroup.add(brow);
+          group.add(eyeGroup);
+        });
+
+        const bandanaMat = new THREE.MeshLambertMaterial({ color: bandanaHex, flatShading: true, side: THREE.DoubleSide });
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.232, 0.238, 0.11, 10, 1, true), bandanaMat);
+        band.position.set(0, -0.135, 0);
+        group.add(band);
+
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.28, 5), bandanaMat);
+        tail.position.set(0.04, -0.25, 0.22);
+        tail.rotation.x = 0.42;
+        group.add(tail);
+
+        let handL = null, handR = null;
+        if (includeHands) {
+          const handMat = new THREE.MeshLambertMaterial({ color: 0x5c5b58, flatShading: true });
+          handL = new THREE.Mesh(new THREE.DodecahedronGeometry(0.095, 0), handMat);
+          handR = new THREE.Mesh(new THREE.DodecahedronGeometry(0.095, 0), handMat);
+          handL.position.set(-0.42, -0.25, -0.22);
+          handR.position.set(0.42, -0.25, -0.22);
+          group.add(handL, handR);
+        }
+
+        return { group, headMesh, bandanaMat, handL, handR };
+      }
+
+      function applyBandanaColor(index) {
+        currentBandanaIndex = ((index % BANDANA_COLORS.length) + BANDANA_COLORS.length) % BANDANA_COLORS.length;
+        const c = BANDANA_COLORS[currentBandanaIndex];
+        if (playerAvatar && playerAvatar.bandanaMat) playerAvatar.bandanaMat.color.setHex(c.hex);
+        if (lobbyBusts.length > 0) lobbyBusts[0].bandanaMat.color.setHex(c.hex);
+        if (colorSwatch) colorSwatch.style.backgroundColor = c.css;
+        if (colorName) colorName.textContent = c.name;
+        if (cycleColorBtn) cycleColorBtn.textContent = 'Bandana: ' + c.name + ' (C)';
+      }
+
+      // -------------------------------------------------------------------------
+      // 5. LOBBY + SAFEZONE + 2-FLOOR BASEMENT + SNOW COURTYARD
+      // -------------------------------------------------------------------------
+      function addBox(w, h, d, x, y, z, mat, isSolid) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(x, y, z);
+        scene.add(mesh);
+        if (isSolid !== false) colliders.push(new THREE.Box3().setFromObject(mesh));
+        return mesh;
+      }
+
+      function buildLobbyAndSafeZone() {
+        const lobbyWallMat = new THREE.MeshLambertMaterial({ color: 0x2a2e38, flatShading: true });
+        const lobbyFloorMat = new THREE.MeshLambertMaterial({ color: 0x22262e, flatShading: true });
+        const ledgeMat = new THREE.MeshLambertMaterial({ color: 0x6b5142, flatShading: true });
+        const accentMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+
+        const lobbyW = LOBBY_HALF_X * 2;
+        const lobbyD = LOBBY_Z_MAX - LOBBY_Z_MIN;
+
+        // Lobby floor & ceiling
+        addBox(lobbyW, 0.4, lobbyD, 0, -0.2, LOBBY_CENTER_Z, lobbyFloorMat, true);
+        addBox(lobbyW, 0.4, lobbyD, 0, LOBBY_CEIL_Y + 0.2, LOBBY_CENTER_Z, lobbyWallMat, true);
+
+        // Lobby East, West, South walls
+        addBox(0.6, LOBBY_CEIL_Y, lobbyD, -LOBBY_HALF_X + 0.3, LOBBY_CEIL_Y / 2, LOBBY_CENTER_Z, lobbyWallMat, true);
+        addBox(0.6, LOBBY_CEIL_Y, lobbyD, LOBBY_HALF_X - 0.3, LOBBY_CEIL_Y / 2, LOBBY_CENTER_Z, lobbyWallMat, true);
+        addBox(lobbyW, LOBBY_CEIL_Y, 0.6, 0, LOBBY_CEIL_Y / 2, LOBBY_Z_MAX - 0.3, lobbyWallMat, true);
+
+        // North wall with open doorway into Basement Floor 1 (X: [-3.2, 3.2])
+        addBox(10.8, LOBBY_CEIL_Y, 0.6, -8.6, LOBBY_CEIL_Y / 2, LOBBY_Z_MIN + 0.3, lobbyWallMat, true);
+        addBox(10.8, LOBBY_CEIL_Y, 0.6, 8.6, LOBBY_CEIL_Y / 2, LOBBY_Z_MIN + 0.3, lobbyWallMat, true);
+        addBox(6.4, 1.8, 0.6, 0, LOBBY_CEIL_Y - 0.9, LOBBY_Z_MIN + 0.3, lobbyWallMat, true);
+
+        // Airlock amber trim & sign
+        addBox(6.6, 0.14, 0.14, 0, 3.55, LOBBY_Z_MIN + 0.55, accentMat, false);
+        const airlockSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.6, 0.85),
+          new THREE.MeshBasicMaterial({ map: createSignTexture('FACILITY AIRLOCK', 'Floor 1 • Floor 2 • Snow', '#f59e0b') })
+        );
+        airlockSign.position.set(0, 4.15, LOBBY_Z_MIN + 0.68);
+        airlockSign.rotation.y = Math.PI;
+        scene.add(airlockSign);
+
+        // Raised brown platform/ledge along South wall (matching reference aesthetic, clean busts)
+        const ledgeY = 0.85;
+        addBox(16.0, ledgeY, 1.7, 0, ledgeY / 2, LOBBY_Z_MAX - 1.45, ledgeMat, true);
+
+        const bustColors = [0xd9383a, 0x2f74d0, 0xd98a3c, 0x7c3aed, 0x16a34a];
+        const bustXPositions = [-6.0, -3.0, 0.0, 3.0, 6.0];
+        bustXPositions.forEach((bx, i) => {
+          const bust = createGrabAvatar(bustColors[i % bustColors.length], true);
+          bust.group.position.set(bx, ledgeY + 0.58, LOBBY_Z_MAX - 1.45);
+          bust.group.rotation.y = Math.PI; // Face toward SafeZone
+          scene.add(bust.group);
+          lobbyBusts.push(bust);
+        });
+
+        // Subtle Bandana Color Switcher pad on East side of Lobby
+        const padX = 9.5;
+        const padZ = 42.5;
+        switcherPadMesh = addBox(1.8, 0.16, 1.8, padX, 0.08, padZ, new THREE.MeshLambertMaterial({ color: 0x3b4252 }), true);
+        const padSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6, 0.65),
+          new THREE.MeshBasicMaterial({ map: createSignTexture('BANDANA PAD', 'Press C to Cycle', '#38f2ff') })
+        );
+        padSign.position.set(padX, 1.85, padZ);
+        padSign.rotation.y = -Math.PI / 2;
+        scene.add(padSign);
+
+        // Clearly marked SafeZone ring & corner pillars
+        const ringGeo = new THREE.RingGeometry(SAFEZONE_RADIUS - 0.28, SAFEZONE_RADIUS, 48);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x2dd4bf, side: THREE.DoubleSide, transparent: true, opacity: 0.78 });
+        safeZoneRing = new THREE.Mesh(ringGeo, ringMat);
+        safeZoneRing.rotation.x = -Math.PI / 2;
+        safeZoneRing.position.set(SAFEZONE_POS.x, 0.03, SAFEZONE_POS.z);
+        scene.add(safeZoneRing);
+
+        const pillarMat = new THREE.MeshBasicMaterial({ color: 0x38f2ff });
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          const px = SAFEZONE_POS.x + Math.cos(ang) * SAFEZONE_RADIUS;
+          const pz = SAFEZONE_POS.z + Math.sin(ang) * SAFEZONE_RADIUS;
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 6), pillarMat);
+          post.position.set(px, 1.1, pz);
+          scene.add(post);
+        }
+
+        const safeSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(3.8, 0.85),
+          new THREE.MeshBasicMaterial({ map: createSignTexture('SAFEZONE // WARDEN BLOCKED', 'Protected Spawn Perimeter', '#2dd4bf') })
+        );
+        safeSign.position.set(SAFEZONE_POS.x, 3.15, SAFEZONE_POS.z - SAFEZONE_RADIUS + 0.2);
+        safeSign.rotation.y = Math.PI;
+        scene.add(safeSign);
+
+        const lobbyLight = new THREE.PointLight(0x9fb8d8, 1.2, 34, 1.2);
+        lobbyLight.position.set(0, LOBBY_CEIL_Y - 0.6, LOBBY_CENTER_Z);
+        scene.add(lobbyLight);
+      }
+
+      function buildBasementMap() {
+        buildLobbyAndSafeZone();
+
+        const floorMat = new THREE.MeshLambertMaterial({ map: createFloorTexture(14, 14) });
+        const slabMat = new THREE.MeshLambertMaterial({ map: createFloorTexture(6, 6) });
+        const wallMat = new THREE.MeshLambertMaterial({ map: createWallTexture(2, 1) });
+        const wallLongMat = new THREE.MeshLambertMaterial({ map: createWallTexture(6, 1) });
+        const ceilMat = new THREE.MeshLambertMaterial({ map: createCeilingTexture(14, 14) });
+        const pipeMat = new THREE.MeshLambertMaterial({ color: 0x3b3d3c });
+        const railMat = new THREE.MeshLambertMaterial({ color: 0x524c48 });
+        const stepMat = new THREE.MeshLambertMaterial({ color: 0x767c76 });
+        const crateMat = new THREE.MeshLambertMaterial({ color: 0x6e543a });
+        const barrierMat = new THREE.MeshLambertMaterial({ color: 0x7c8280 });
+        const treeMat = new THREE.MeshLambertMaterial({ color: 0x312c2a, flatShading: true });
+
+        // Floor 1 slab & perimeter (with South doorway at Z = +30, X: [-3.2, 3.2] to Lobby; North exit at Z = -30)
+        addBox(MAP_SIZE, 0.4, MAP_SIZE, 0, -0.2, 0, floorMat, true);
+        const f1MidY = FLOOR1_CEIL_Y / 2;
+
+        // North wall + exit
+        addBox(26.8, FLOOR1_CEIL_Y, 0.6, -16.6, f1MidY, -MAP_HALF + 0.3, wallLongMat, true);
+        addBox(26.8, FLOOR1_CEIL_Y, 0.6, 16.6, f1MidY, -MAP_HALF + 0.3, wallLongMat, true);
+        addBox(6.4, 0.55, 0.6, 0, FLOOR1_CEIL_Y - 0.275, -MAP_HALF + 0.3, wallMat, true);
+
+        // South wall + Lobby doorway
+        addBox(26.8, FLOOR1_CEIL_Y, 0.6, -16.6, f1MidY, MAP_HALF - 0.3, wallLongMat, true);
+        addBox(26.8, FLOOR1_CEIL_Y, 0.6, 16.6, f1MidY, MAP_HALF - 0.3, wallLongMat, true);
+
+        // West & East walls
+        addBox(0.6, FLOOR1_CEIL_Y, MAP_SIZE, -MAP_HALF + 0.3, f1MidY, 0, wallLongMat, true);
+        addBox(0.6, FLOOR1_CEIL_Y, MAP_SIZE, MAP_HALF - 0.3, f1MidY, 0, wallLongMat, true);
+
+        // Central dividing walls & maze partitions
+        addBox(7.2, FLOOR1_CEIL_Y, 6.2, 6.2, f1MidY, -2.2, wallMat, true);
+        addBox(3.4, FLOOR1_CEIL_Y, 10.5, -5.8, f1MidY, -6.2, wallMat, true);
+        addBox(1.4, FLOOR1_CEIL_Y, 1.4, -14, f1MidY, -14, wallMat, true);
+        addBox(1.4, FLOOR1_CEIL_Y, 1.4, -14, f1MidY, 14, wallMat, true);
+        addBox(1.4, FLOOR1_CEIL_Y, 1.4, 14, f1MidY, 14, wallMat, true);
+        addBox(1.4, FLOOR1_CEIL_Y, 1.4, 0, f1MidY, 16, wallMat, true);
+        addBox(14, FLOOR1_CEIL_Y, 0.8, -16, f1MidY, -20, wallLongMat, true);
+        addBox(0.8, FLOOR1_CEIL_Y, 14, -22, f1MidY, -6, wallLongMat, true);
+        addBox(10, FLOOR1_CEIL_Y, 0.8, -16, f1MidY, 8, wallMat, true);
+        addBox(0.8, FLOOR1_CEIL_Y, 12, -12, f1MidY, 19, wallMat, true);
+        addBox(14, FLOOR1_CEIL_Y, 0.8, 12, f1MidY, -20, wallLongMat, true);
+        addBox(0.8, FLOOR1_CEIL_Y, 12, 23, f1MidY, -10, wallLongMat, true);
+        addBox(12, FLOOR1_CEIL_Y, 0.8, 16, f1MidY, 10, wallMat, true);
+        addBox(0.8, FLOOR1_CEIL_Y, 11, 10, f1MidY, 21, wallMat, true);
+        addBox(10, FLOOR1_CEIL_Y, 0.8, 0, f1MidY, -14, wallMat, true);
+
+        addBox(0.7, FLOOR1_CEIL_Y, 7.5, -10.5, f1MidY, 1.5, wallMat, true);
+        addBox(5.5, FLOOR1_CEIL_Y, 0.7, -8.0, f1MidY, 5.0, wallMat, true);
+        addBox(0.7, FLOOR1_CEIL_Y, 6.0, -17.5, f1MidY, -2.0, wallMat, true);
+        addBox(6.5, FLOOR1_CEIL_Y, 0.7, -18.5, f1MidY, 15.0, wallMat, true);
+        addBox(0.7, FLOOR1_CEIL_Y, 6.5, 5.5, f1MidY, 11.5, wallMat, true);
+        addBox(6.0, FLOOR1_CEIL_Y, 0.7, 13.5, f1MidY, 2.5, wallMat, true);
+
+        // Two staircases
+        addStaircase(-1.6, 2.4, -1.6, -8.6, stepMat, railMat);
+        addStaircase(18.0, 2.4, -3.5, -10.5, stepMat, railMat);
+
+        // Pipes & lights on Floor 1
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 28, 8), pipeMat);
+        pipe.rotation.x = Math.PI / 2;
+        pipe.position.set(-12.1, FLOOR1_CEIL_Y - 0.36, 1.5);
+        scene.add(pipe);
+
+        addOctLight(0, FLOOR1_CEIL_Y - 0.05, 3.2, true, false);
+        addOctLight(-14, FLOOR1_CEIL_Y - 0.05, 0, true, true);
+        addOctLight(18, FLOOR1_CEIL_Y - 0.05, 16, true, true);
+        addOctLight(0, FLOOR1_CEIL_Y - 0.05, -24, true, false, 0xd8ecff);
+
+        // Floor 2 slab with cutouts
+        const slabY = FLOOR1_CEIL_Y + FLOOR2_SLAB_THICKNESS / 2;
+        addBox(27.0, FLOOR2_SLAB_THICKNESS, MAP_SIZE, -16.5, slabY, 0, slabMat, true);
+        addBox(16.8, FLOOR2_SLAB_THICKNESS, MAP_SIZE, 8.2, slabY, 0, slabMat, true);
+        addBox(10.6, FLOOR2_SLAB_THICKNESS, MAP_SIZE, 24.7, slabY, 0, slabMat, true);
+        addBox(2.8, FLOOR2_SLAB_THICKNESS, 21.4, -1.6, slabY, -19.3, slabMat, true);
+        addBox(2.8, FLOOR2_SLAB_THICKNESS, 31.6, -1.6, slabY, 14.2, slabMat, true);
+        addBox(2.8, FLOOR2_SLAB_THICKNESS, 19.5, 18.0, slabY, -20.25, slabMat, true);
+        addBox(2.8, FLOOR2_SLAB_THICKNESS, 33.5, 18.0, slabY, 13.25, slabMat, true);
+
+        // Floor 2 ceiling & walls
+        addBox(MAP_SIZE, 0.4, MAP_SIZE, 0, FLOOR2_CEIL_Y + 0.2, 0, ceilMat, true);
+        const f2MidY = FLOOR2_Y + (FLOOR2_CEIL_Y - FLOOR2_Y) / 2;
+        addBox(MAP_SIZE, 3.2, 0.6, 0, f2MidY, -MAP_HALF + 0.3, wallLongMat, true);
+        addBox(MAP_SIZE, 3.2, 0.6, 0, f2MidY, MAP_HALF - 0.3, wallLongMat, true);
+        addBox(0.6, 3.2, MAP_SIZE, -MAP_HALF + 0.3, f2MidY, 0, wallLongMat, true);
+        addBox(0.6, 3.2, MAP_SIZE, MAP_HALF - 0.3, f2MidY, 0, wallLongMat, true);
+
+        addBox(0.8, 3.2, 16, -10, f2MidY, 6, wallLongMat, true);
+        addBox(12, 3.2, 0.8, -18, f2MidY, -10, wallMat, true);
+        addBox(12, 3.2, 0.8, 8, f2MidY, -14, wallLongMat, true);
+        addBox(0.8, 3.2, 12, 8, f2MidY, 14, wallLongMat, true);
+        addBox(8.5, 3.2, 0.7, -4.5, f2MidY, -18.5, wallMat, true);
+        addBox(8.0, 3.2, 0.7, 17.5, f2MidY, 12.0, wallMat, true);
+
+        addOctLight(-1.6, FLOOR2_CEIL_Y - 0.05, -10.5, true, false);
+        addOctLight(18.0, FLOOR2_CEIL_Y - 0.05, -12.5, true, false);
+        addOctLight(-18.0, FLOOR2_CEIL_Y - 0.05, 0, false, true);
+        addOctLight(16.0, FLOOR2_CEIL_Y - 0.05, 20, true, true);
+
+        // Outside 40x40 Snowy Courtyard
+        const snowGroundMat = new THREE.MeshLambertMaterial({ map: createSnowAsphaltTexture(10, 10) });
+        const courtCenterZ = (COURT_Z_MIN + COURT_Z_MAX) / 2;
+        addBox(40.0, 0.4, 40.0, 0, -0.2, courtCenterZ, snowGroundMat, true);
+        addBox(40.8, 6.2, 0.8, 0, 3.1, COURT_Z_MIN, wallLongMat, true);
+        addBox(0.8, 6.2, 40.0, -COURT_HALF_X, 3.1, courtCenterZ, wallLongMat, true);
+        addBox(0.8, 6.2, 40.0, COURT_HALF_X, 3.1, courtCenterZ, wallLongMat, true);
+
+        addFloodlightPole(-15, 0, -35, pipeMat, 0xcbe4ff);
+        addFloodlightPole(15, 0, -35, pipeMat, 0xcbe4ff);
+        addFloodlightPole(-15, 0, -64, pipeMat, 0xcbe4ff);
+        addFloodlightPole(15, 0, -64, pipeMat, 0xcbe4ff);
+
+        addBox(3.6, 1.15, 0.9, -7.5, 0.575, -40.0, barrierMat, true);
+        addBox(3.6, 1.15, 0.9, 7.5, 0.575, -42.0, barrierMat, true);
+        addBox(1.5, 1.5, 1.5, -13.5, 0.75, -38.0, crateMat, true);
+        addBox(1.6, 1.6, 1.6, 13.0, 0.8, -50.0, crateMat, true);
+
+        addDeadTree(-15.5, 0, -56.0, treeMat);
+        addDeadTree(14.5, 0, -39.0, treeMat);
+        addDeadTree(12.5, 0, -63.0, treeMat);
+
+        addSnowParticles();
+      }
+<!-- ... existing code ... -->
+      function updateHollowWarden(dt) {
+        if (!warden.group) return;
+
+        if (warden.pauseTimer > 0) {
+          warden.pauseTimer -= dt;
+          warden.group.rotation.y += Math.sin(animTime * 1.1) * dt * 0.4;
+        } else {
+          const wp = PATROL_WAYPOINTS[warden.waypointIndex];
+          tempMove.subVectors(wp, warden.position);
+          const dist = tempMove.length();
+
+          if (dist < 0.85) {
+            warden.waypointIndex = (warden.waypointIndex + 1) % PATROL_WAYPOINTS.length;
+            warden.pauseTimer = 1.6 + Math.random() * 1.8;
+          } else {
+            tempMove.divideScalar(dist);
+            const nextPos = warden.position.clone().addScaledVector(tempMove, Math.min(dist, 2.15 * dt));
+
+            // SafeZone perimeter guard: Warden cannot enter the Lobby SafeZone
+            const dxSafe = nextPos.x - SAFEZONE_POS.x;
+            const dzSafe = nextPos.z - SAFEZONE_POS.z;
+            const safeDist = Math.hypot(dxSafe, dzSafe);
+            if (nextPos.y < FLOOR2_Y - 0.6 && safeDist < SAFEZONE_RADIUS + 1.2) {
+              warden.waypointIndex = (warden.waypointIndex + 1) % PATROL_WAYPOINTS.length;
+            } else {
+              warden.position.copy(nextPos);
+              warden.group.rotation.y = Math.atan2(-tempMove.x, -tempMove.z);
+            }
+          }
+        }
+
+        const hover = 0.14 + Math.sin(animTime * 1.7) * 0.08;
+        warden.group.position.set(warden.position.x, warden.position.y + hover, warden.position.z);
+        warden.headGroup.position.y = 2.66 + Math.sin(animTime * 2.2) * 0.05;
+        warden.headGroup.rotation.z = Math.sin(animTime * 1.3) * 0.12;
+        warden.armL.rotation.x = Math.sin(animTime * 1.6) * 0.18;
+        warden.armR.rotation.x = -Math.sin(animTime * 1.6) * 0.18;
+        for (let i = 0; i < warden.tatteredStrips.length; i++) {
+          warden.tatteredStrips[i].rotation.x = Math.sin(animTime * 2.1 + i) * 0.12;
+        }
+
+        const distToPlayer = warden.position.distanceTo(playerRig.position);
+        const protectedBySafeZone = isPlayerInSafeZone();
+
+        if (wardenRumbleGain && audioCtx) {
+          const proximity = protectedBySafeZone ? 0 : Math.max(0, 1 - distToPlayer / 24.0);
+          wardenRumbleGain.gain.setTargetAtTime(proximity * 0.085, audioCtx.currentTime, 0.15);
+        }
+
+        if (wardenDistEl) {
+          wardenDistEl.textContent = 'Warden: ' + Math.round(distToPlayer) + 'm';
+        }
+        if (safeZoneBadge) {
+          if (protectedBySafeZone) {
+            safeZoneBadge.textContent = 'SAFEZONE: PROTECTED';
+            safeZoneBadge.className = 'px-1.5 py-0.5 text-[10px] rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/40';
+          } else {
+            safeZoneBadge.textContent = 'OUTSIDE SAFEZONE';
+            safeZoneBadge.className = 'px-1.5 py-0.5 text-[10px] rounded bg-amber-500/20 text-amber-200 border border-amber-400/40';
+          }
+        }
+      }
+<!-- ... existing code ... -->
+      // -------------------------------------------------------------------------
+      // 8. PLAYER BODY COLLISION (LOBBY + SAFEZONE + 2 FLOORS + COURTYARD)
+      // -------------------------------------------------------------------------
+      function resolveBodyCollisions() {
+        const inLobby = playerRig.position.z >= MAP_HALF - 0.1;
+        const inLobbyDoor = Math.abs(playerRig.position.x) < 2.9;
+        const insideBuilding = !inLobby && playerRig.position.z > -MAP_HALF + 0.1;
+        const inExitDoorway = Math.abs(playerRig.position.x) < 2.8;
+
+        if (inLobby) {
+          const lx = LOBBY_HALF_X - 0.6 - PLAYER_RADIUS;
+          const lzMax = LOBBY_Z_MAX - 0.6 - PLAYER_RADIUS;
+          if (playerRig.position.x < -lx) { playerRig.position.x = -lx; playerVelocity.x = 0; }
+          if (playerRig.position.x > lx) { playerRig.position.x = lx; playerVelocity.x = 0; }
+          if (playerRig.position.z > lzMax) { playerRig.position.z = lzMax; playerVelocity.z = 0; }
+          if (playerRig.position.z < MAP_HALF && !inLobbyDoor) {
+            playerRig.position.z = MAP_HALF;
+            playerVelocity.z = 0;
+          }
+        } else if (insideBuilding) {
+          const limit = MAP_HALF - 0.6 - PLAYER_RADIUS;
+          if (playerRig.position.x < -limit) { playerRig.position.x = -limit; playerVelocity.x = 0; }
+          if (playerRig.position.x > limit) { playerRig.position.x = limit; playerVelocity.x = 0; }
+          if (playerRig.position.z < -limit && !(inExitDoorway && playerRig.position.y < FLOOR2_Y - 0.6)) {
+            playerRig.position.z = -limit;
+            playerVelocity.z = 0;
+          }
+          if (playerRig.position.z > limit && !(inLobbyDoor && playerRig.position.y < FLOOR2_Y - 0.6)) {
+            playerRig.position.z = limit;
+            playerVelocity.z = 0;
+          }
+        } else {
+          const cLimitX = COURT_HALF_X - 0.6 - PLAYER_RADIUS;
+          const cLimitZMin = COURT_Z_MIN + 0.6 + PLAYER_RADIUS;
+          if (playerRig.position.x < -cLimitX) { playerRig.position.x = -cLimitX; playerVelocity.x = 0; }
+          if (playerRig.position.x > cLimitX) { playerRig.position.x = cLimitX; playerVelocity.x = 0; }
+          if (playerRig.position.z < cLimitZMin) { playerRig.position.z = cLimitZMin; playerVelocity.z = 0; }
+          if (playerRig.position.z > -MAP_HALF && !inExitDoorway) {
+            playerRig.position.z = -MAP_HALF;
+            playerVelocity.z = 0;
+          }
+        }
+
+        let supportY = FLOOR1_Y;
+        const feetY = playerRig.position.y;
+        for (let i = 0; i < colliders.length; i++) {
+          const box = colliders[i];
+          if (box.max.y <= FLOOR1_Y + 0.01) continue;
+          if (
+            playerRig.position.x + PLAYER_RADIUS > box.min.x &&
+            playerRig.position.x - PLAYER_RADIUS < box.max.x &&
+            playerRig.position.z + PLAYER_RADIUS > box.min.z &&
+            playerRig.position.z - PLAYER_RADIUS < box.max.z
+          ) {
+            if (box.max.y <= feetY + 0.48 && box.max.y > supportY) supportY = box.max.y;
+          }
+        }
+
+        if (playerRig.position.y <= supportY) {
+          playerRig.position.y = supportY;
+          if (playerVelocity.y < 0) playerVelocity.y = 0;
+          isGrounded = true;
+        } else {
+          isGrounded = false;
+        }
+
+        if (zoneBadge) {
+          if (inLobby) zoneBadge.textContent = 'Lobby';
+          else if (playerRig.position.z <= -MAP_HALF) zoneBadge.textContent = 'Courtyard';
+          else zoneBadge.textContent = playerRig.position.y >= FLOOR2_Y - 0.6 ? 'Floor 2' : 'Floor 1';
+        }
+      }
+
+      function returnToSafeZone() {
+        playerRig.position.copy(SAFEZONE_POS);
+        playerVelocity.set(0, 0, 0);
+        yaw = 0;
+        pitch = 0;
+        xrGraceUntil = performance.now() + GRACE_DURATION_MS;
+        handLState.hasPrev = false;
+        handRState.hasPrev = false;
+      }
+
+      // -------------------------------------------------------------------------
+      // 9. DESKTOP CONTROLS & EVENTS
+      // -------------------------------------------------------------------------
+      function updateDesktopControls(dt) {
+        if (!isPlaying || renderer.xr.isPresenting) return;
+        const isSprinting = keys.ShiftLeft || keys.ShiftRight;
+        const moveSpeed = isSprinting ? 6.8 : 4.4;
+        tempForward.set(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        tempRight.set(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        tempMove.set(0, 0, 0);
+
+        if (keys.KeyW) tempMove.add(tempForward);
+        if (keys.KeyS) tempMove.sub(tempForward);
+        if (keys.KeyD) tempMove.add(tempRight);
+        if (keys.KeyA) tempMove.sub(tempRight);
+
+        if (tempMove.lengthSq() > 0) {
+          tempMove.normalize().multiplyScalar(moveSpeed);
+          playerVelocity.x = tempMove.x;
+          playerVelocity.z = tempMove.z;
+          const now = performance.now();
+          if (isGrounded && now - lastStepTime > (isSprinting ? 260 : 390)) {
+            playConcreteSlap(isSprinting ? 0.62 : 0.28);
+            lastStepTime = now;
+          }
+        } else {
+          playerVelocity.x *= Math.pow(0.001, dt);
+          playerVelocity.z *= Math.pow(0.001, dt);
+        }
+
+        if (keys.Space && isGrounded) {
+          playerVelocity.y = 5.4;
+          isGrounded = false;
+          playConcreteSlap(0.5);
+        }
+
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = yaw;
+        camera.rotation.x = pitch;
+        if (isThirdPerson) {
+          const offset = new THREE.Vector3(0, 0.25, 2.0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+          camera.position.set(offset.x, 1.68 - Math.sin(pitch) * 0.65, offset.z);
+        } else {
+          camera.position.set(0, 1.55, 0);
+        }
+      }
+
+      function enterLobby() {
+        initAudio();
+        isPlaying = true;
+        overlay.classList.add('hidden');
+        if (hudVisible) hud.classList.remove('hidden');
+        crosshair.style.display = 'block';
+        returnToSafeZone();
+        if (renderer.domElement && renderer.domElement.requestPointerLock) {
+          try { renderer.domElement.requestPointerLock(); } catch (_) {}
+        }
+      }
+
+      function setupEvents() {
+        enterLobbyButton.addEventListener('click', enterLobby);
+        toggleViewBtn.addEventListener('click', () => {
+          isThirdPerson = !isThirdPerson;
+          toggleViewBtn.textContent = 'View: ' + (isThirdPerson ? 'Third-Person' : 'First-Person') + ' (V)';
+        });
+        cycleColorBtn.addEventListener('click', () => applyBandanaColor(currentBandanaIndex + 1));
+        muteBtn.addEventListener('click', toggleMute);
+
+        window.addEventListener('keydown', (e) => {
+          if (keys.hasOwnProperty(e.code)) keys[e.code] = true;
+          if (e.code === 'KeyV' && isPlaying) {
+            isThirdPerson = !isThirdPerson;
+            toggleViewBtn.textContent = 'View: ' + (isThirdPerson ? 'Third-Person' : 'First-Person') + ' (V)';
+          }
+          if (e.code === 'KeyC') applyBandanaColor(currentBandanaIndex + 1);
+          if (e.code === 'KeyM') toggleMute();
+          if (e.code === 'KeyR' && isPlaying) returnToSafeZone();
+          if (e.code === 'KeyH' && isPlaying) {
+            hudVisible = !hudVisible;
+            hud.classList.toggle('hidden', !hudVisible);
+          }
+        });
+        window.addEventListener('keyup', (e) => {
+          if (keys.hasOwnProperty(e.code)) keys[e.code] = false;
+        });
+
+        document.addEventListener('pointerlockchange', () => {
+          isPointerLocked = document.pointerLockElement === renderer.domElement;
+          if (!isPointerLocked && isPlaying && !renderer.xr.isPresenting) {
+            overlay.classList.remove('hidden');
+            crosshair.style.display = 'none';
+          }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+          if (!isPointerLocked || !isPlaying) return;
+          yaw -= e.movementX * 0.0022;
+          pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.05, pitch - e.movementY * 0.0022));
+        });
+
+        window.addEventListener('resize', () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+      }
+<!-- ... existing code ... -->
+        if (safeZoneRing) {
+          safeZoneRing.material.opacity = 0.62 + Math.sin(animTime * 3.0) * 0.18;
+        }
+        for (let i = 0; i < lobbyBusts.length; i++) {
+          lobbyBusts[i].group.position.y = 1.43 + Math.sin(animTime * 2.0 + i) * 0.04;
+        }
+
+        if (snowParticles && snowPositions) {
+          for (let i = 0; i < SNOW_COUNT; i++) {
+            const idx = i * 3;
+            snowPositions[idx + 1] -= (1.3 + (i % 5) * 0.2) * dt;
+            snowPositions[idx] += Math.sin(animTime * 0.7 + i) * 0.35 * dt;
+            if (snowPositions[idx + 1] < 0) {
+              snowPositions[idx + 1] = 14.0;
+              snowPositions[idx] = (Math.random() - 0.5) * (COURT_HALF_X * 2);
+              snowPositions[idx + 2] = COURT_Z_MIN + Math.random() * (COURT_Z_MAX - COURT_Z_MIN);
+            }
+          }
+          snowParticles.geometry.attributes.position.needsUpdate = true;
+        }
+
+        if (renderer.xr.isPresenting) {
+          updateXRLocomotion(dt);
+        } else {
+          updateDesktopControls(dt);
+          if (playerHeadGroup) {
+            playerHeadGroup.visible = isThirdPerson;
+            playerHeadGroup.rotation.y = yaw;
+          }
+        }
+
+        playerVelocity.y += GRAVITY * dt;
+        playerRig.position.addScaledVector(playerVelocity, dt);
+        resolveBodyCollisions();
+        updateHollowWarden(dt);
+        renderer.render(scene, camera);
+      }
+
+      function init() {
+        try {
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x0b1016);
+          scene.fog = new THREE.FogExp2(0x0b1016, 0.045);
+
+          camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 120);
+          camera.position.set(0, 1.55, 0);
+
+          playerRig = new THREE.Group();
+          playerRig.position.copy(SPAWN_POS);
+          playerRig.add(camera);
+          scene.add(playerRig);
+
+          playerAvatar = createGrabAvatar(BANDANA_COLORS[currentBandanaIndex].hex, true);
+          playerHeadGroup = playerAvatar.group;
+          playerHeadGroup.position.set(0, 1.48, 0);
+          playerHeadGroup.visible = false;
+          desktopHandL = playerAvatar.handL;
+          desktopHandR = playerAvatar.handR;
+          playerRig.add(playerHeadGroup);
+
+          scene.add(new THREE.AmbientLight(0xc2cbc0, 0.5));
+          scene.add(new THREE.HemisphereLight(0xc0d4e8, 0x242823, 0.38));
+
+          renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(window.innerWidth, window.innerHeight);
+          renderer.xr.enabled = true;
+          document.body.appendChild(renderer.domElement);
+
+          buildBasementMap();
+          initHollowWarden();
+          setupVRControllers();
+          setupEvents();
+          setupWebXRButton();
+
+          renderer.setAnimationLoop(renderLoop);
+        } catch (err) {
+          showErrorBanner(err);
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
